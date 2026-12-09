@@ -7,6 +7,8 @@ hour) you win the Constructors' trophy and can start a new season: the garage re
 season adds +50% to all earnings for good, and seasons 2 and 3 bring machines the first one
 never had.
 
+<img alt="Pit Lane Tycoon in Roblox Studio: the garage, pit wall and paddock" src="docs/media/pitlanetycoon.webp" width="100%">
+
 The garage builds itself as you go: a free plot is a building site, and every few purchases
 another piece rises out of the floor, from the epoxy floor and walls to floodlights, a pit wall
 and an upper deck with a glass front. From the third season it takes a night look: graphite
