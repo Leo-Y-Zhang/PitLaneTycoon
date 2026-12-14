@@ -172,9 +172,15 @@ end
 
 -- Daily reward: a streak keeps players coming back. Day n pays the larger of cash[n] times
 -- the season multiplier and minutes[n] of the player's income (n capped at the last day).
+-- Milestone days pay a bonus on top, worked out the same way (src/server/Streak.luau;
+-- tests/Streak.spec.luau): a reason to keep a streak going past the first week.
 Config.DailyRewards = {
 	cash = { 100, 250, 500, 1000, 2000, 4000, 8000 },
 	minutes = { 1, 2, 3, 5, 8, 12, 20 },
+	milestones = {
+		[14] = { cash = 16000, minutes = 30, title = "Two-week streak" },
+		[30] = { cash = 40000, minutes = 60, title = "30-day streak" },
+	} :: { [number]: { cash: number, minutes: number, title: string } },
 }
 -- Goals, one at a time in this order (src/server/Goals.luau); each pays `minutes` of income
 -- (at least `floor` times the season multiplier) when met. Kinds: banks, purchases (this
