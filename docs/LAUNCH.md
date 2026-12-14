@@ -154,6 +154,12 @@ before applying.
   with its own gantry, best laps and board. Put "drive your own race
   car" in the description (never "F1": it is a trademark) and a car on the track in a thumbnail.
 
+- **Daily quests (14 Dec 2026),** the feature 2026 creator guides rank highest for day-7 and
+  day-30 returns: three a day (one easy, one medium, one hard), the same in every server and new
+  at 00:00 UTC (bank cash, drive clean laps, collect rare parts, hire crew once it is open). Each
+  pays 3, 5 or 8 minutes of income and all three pay 5 more, at most 30 minutes a day
+  (`tests/Quests.spec.luau`). A DAILY tab in the goal panel shows them.
+
 ## Saving across servers
 
 Saves are session-locked (`src/server/SaveLock.luau`). A server loads a player's save only when
