@@ -18,6 +18,7 @@ local Racing = require(script.Parent:WaitForChild("Racing"))
 local GaragePlan = require(script.Parent:WaitForChild("GaragePlan"))
 local Goals = require(script.Parent:WaitForChild("Goals"))
 local Streak = require(script.Parent:WaitForChild("Streak"))
+local Quests = require(script.Parent:WaitForChild("Quests"))
 local Codes = require(script.Parent:WaitForChild("Codes"))
 local Rarity = require(script.Parent:WaitForChild("Rarity"))
 local Likes = require(script.Parent:WaitForChild("Likes"))
@@ -161,6 +162,7 @@ type Data = {
 	likes: number, likedOn: { [string]: number }, -- likes this garage has had; whose garages this player liked today
 	crew: { [string]: number }, -- crew members hired, by key (all seasons)
 	pickWindow: number, -- the Scout's pick period the team last hired from
+	quests: Quests.State?, -- today's daily quests (Config.Quests); nil until the first check
 }
 type State = {
 	data: Data, plot: any?, pending: number, canSave: boolean, passes: { [string]: boolean }, dirty: boolean, friends: number,
@@ -694,6 +696,50 @@ local function rebuildPlot(player: Player)
 end
 
 -- pay for every goal now met, in order, and show the next one
+-- daily quests: counted from the save's all-time counters, so nothing else needs a hook
+local function questCounters(st: State): Quests.Counters
+	return {
+		banks = st.data.banks, laps = st.data.laps, crew = crewHired(st),
+		rares = (st.data.rares.Gold or 0) + (st.data.rares.Rainbow or 0),
+	}
+end
+
+local function checkQuests(player: Player, st: State)
+	local counters = questCounters(st)
+	local q = Quests.refresh(st.data.quests, Quests.day(os.time()), Config.Quests.pool, counters, { crew = crewUnlocked(st) })
+	if q ~= st.data.quests then
+		st.data.quests = q
+		st.dirty = true
+	end
+	local finished, bonus = Quests.complete(q, Config.Quests.pool, counters)
+	for _, quest in finished do
+		local reward = rewardOf(st, quest.minutes, quest.floor)
+		st.data.cash += reward
+		st.dirty = true
+		notify:FireClient(player, "Daily quest done: " .. quest.text .. "  +" .. money(reward))
+		effect:FireClient(player, "banked", reward)
+		Analytics.earned(player, reward, st.data.cash, Enum.AnalyticsEconomyTransactionType.Gameplay, "DailyQuest")
+	end
+	if bonus then
+		local reward = rewardOf(st, Config.Quests.bonusMinutes, Config.Quests.bonusFloor)
+		st.data.cash += reward
+		st.dirty = true
+		task.delay(1.5, function() -- after the last quest's message
+			notify:FireClient(player, "All three daily quests done!  +" .. money(reward))
+		end)
+		Analytics.earned(player, reward, st.data.cash, Enum.AnalyticsEconomyTransactionType.Gameplay, "DailyQuestsAll")
+	end
+	local view: { { [string]: any } } = {}
+	for _, id in q.ids do
+		local quest = Quests.find(Config.Quests.pool, id)
+		if quest then
+			local have, need = Quests.progress(quest, q, counters)
+			table.insert(view, { text = quest.text, have = have, need = need, done = q.done[id] == true })
+		end
+	end
+	player:SetAttribute("DailyQuests", HttpService:JSONEncode(view))
+end
+
 local function checkGoals(player: Player)
 	local st = states[player]
 	if not st then return end
@@ -708,6 +754,7 @@ local function checkGoals(player: Player)
 		Analytics.earned(player, reward, st.data.cash, Enum.AnalyticsEconomyTransactionType.Gameplay, "Goal")
 		goal = Config.Goals[st.data.goal]
 	end
+	checkQuests(player, st)
 	publish(player)
 end
 
