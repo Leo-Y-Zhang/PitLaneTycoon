@@ -7,5 +7,5 @@ Roblox incremental tycoon in Luau, synced with Rojo. See README.md and docs/LAUN
   `rojo build default.project.json -o PitLaneTycoon.rbxlx` succeeds (CI runs both).
 - Logic can't be run outside Roblox Studio: say so when a change is untested in Studio.
 - Pass/product ids are the owner's to create on the Creator Dashboard; never invent ids.
-- Keep the repository private. No real names, emails or account ids in files.
+- The repository is public (since 3 November 2026, after full-history scans). No real names, emails or account ids in files.
 - After a gameplay change, rebuild the place file and attach it to a new GitHub release.
