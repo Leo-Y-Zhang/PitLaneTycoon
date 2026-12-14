@@ -12,7 +12,7 @@ earn nothing until they are discovered, so the plan below is about retention fir
 - **A first season of about an hour** (24 purchases, none longer than 8 minutes; check with
   `python tools/balance.py`), then shorter seasons that each add machines.
 - **Retention:** new seasons (rebirth) with a permanent multiplier, and a daily streak (day 7
-  pays $8,000 times the season multiplier or 20 minutes of income, whichever is more). These
+  pays $8,000 times the season multiplier or 20 minutes of income, whichever is more; days 14 and 30 add a milestone bonus on top). These
   are the levers that bring players back, which is what Roblox's recommendations reward.
 - **Phones first:** most Roblox players are on phones, so the HUD shrinks to fit a phone held
   sideways and keeps its buttons clear of the thumbstick.
