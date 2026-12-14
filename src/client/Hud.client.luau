@@ -1007,7 +1007,7 @@ local goals = new("Frame", {
 }, gui)
 round(goals, 12)
 scaled(goals)
-new("TextLabel", {
+local goalHeader = new("TextLabel", {
 	Position = UDim2.fromOffset(12, 8), Size = UDim2.new(1, -24, 0, 14), BackgroundTransparency = 1,
 	Font = Enum.Font.GothamBlack, TextSize = 12, TextColor3 = Color3.fromRGB(255, 205, 60),
 	TextXAlignment = Enum.TextXAlignment.Left, Text = "GOAL",
@@ -1038,6 +1038,80 @@ giftButton.TextSize = 16
 Icons.button(giftButton, "gift", INK)
 giftButton.Activated:Connect(function()
 	remotes:WaitForChild("ClaimGift"):FireServer()
+end)
+
+-- today's daily quests share the goal panel: a tab in its header switches the body between
+-- the goal and the three quests, so the panel keeps its size and place (Config.Quests)
+local dailyTab = new("TextButton", {
+	Name = "DailyTab", Position = UDim2.fromOffset(58, 5), Size = UDim2.fromOffset(84, 18),
+	BackgroundColor3 = Color3.fromRGB(40, 44, 50), Font = Enum.Font.GothamBlack, TextSize = 11,
+	TextColor3 = INK, Text = "DAILY",
+}, goals)
+round(dailyTab, 9)
+local dailyList = new("Frame", {
+	Name = "DailyList", Position = UDim2.fromOffset(12, 28), Size = UDim2.new(1, -24, 0, 56),
+	BackgroundTransparency = 1, Visible = false,
+}, goals)
+local dailyRows: { { text: TextLabel, count: TextLabel } } = {}
+for i = 1, 3 do
+	local text = new("TextLabel", {
+		Position = UDim2.fromOffset(0, (i - 1) * 19), Size = UDim2.new(1, -48, 0, 17), BackgroundTransparency = 1,
+		Font = Enum.Font.GothamBold, TextScaled = true, TextColor3 = INK, TextXAlignment = Enum.TextXAlignment.Left, Text = "",
+	}, dailyList)
+	new("UITextSizeConstraint", { MaxTextSize = 13 }, text)
+	local count = new("TextLabel", {
+		AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, (i - 1) * 19), Size = UDim2.fromOffset(46, 17),
+		BackgroundTransparency = 1, Font = Enum.Font.GothamBold, TextSize = 12, TextColor3 = INK,
+		TextXAlignment = Enum.TextXAlignment.Right, Text = "",
+	}, dailyList)
+	dailyRows[i] = { text = text, count = count }
+end
+local showDaily = false
+local function refreshDaily()
+	local list: { any } = {}
+	local raw = player:GetAttribute("DailyQuests")
+	if typeof(raw) == "string" and raw ~= "" then
+		local ok, value = pcall(function() return HttpService:JSONDecode(raw) end)
+		if ok and typeof(value) == "table" then
+			list = value
+		end
+	end
+	local done = 0
+	for i, row in dailyRows do
+		local q = list[i]
+		if typeof(q) == "table" then
+			row.text.Text = tostring(q.text)
+			if q.done == true then -- said in words as well as colour
+				done += 1
+				row.count.Text = "Done"
+				row.text.TextColor3 = GREEN
+				row.count.TextColor3 = GREEN
+			else
+				row.count.Text = ("%d / %d"):format(tonumber(q.have) or 0, tonumber(q.need) or 1)
+				row.text.TextColor3 = INK
+				row.count.TextColor3 = INK
+			end
+		else
+			row.text.Text = ""
+			row.count.Text = ""
+		end
+	end
+	if showDaily then
+		dailyTab.Text = "GOAL"
+	elseif #list > 0 then
+		dailyTab.Text = ("DAILY %d/%d"):format(done, #list)
+	else
+		dailyTab.Text = "DAILY"
+	end
+	goalHeader.Text = if showDaily then "TODAY" else "GOAL"
+	dailyList.Visible = showDaily
+	goalText.Visible = not showDaily
+	goalBar.Visible = not showDaily
+	goalReward.Visible = not showDaily
+end
+dailyTab.Activated:Connect(function()
+	showDaily = not showDaily
+	refreshDaily()
 end)
 
 -- First-session teaching: no client claim can complete a step or pay a reward.
@@ -1257,6 +1331,7 @@ local function refreshAll()
 	seasonButton.Visible = player:GetAttribute("HasTrophy") == true
 	raceButton.Text = player:GetAttribute("Driving") == true and "Leave car" or "Race"
 	refreshGoal()
+	refreshDaily()
 	refreshGift()
 	refreshCrew()
 	welcome.Visible = player:GetAttribute("Welcome") == true
