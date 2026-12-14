@@ -17,6 +17,7 @@ local SaveLock = require(script.Parent:WaitForChild("SaveLock"))
 local Racing = require(script.Parent:WaitForChild("Racing"))
 local GaragePlan = require(script.Parent:WaitForChild("GaragePlan"))
 local Goals = require(script.Parent:WaitForChild("Goals"))
+local Streak = require(script.Parent:WaitForChild("Streak"))
 local Codes = require(script.Parent:WaitForChild("Codes"))
 local Rarity = require(script.Parent:WaitForChild("Rarity"))
 local Likes = require(script.Parent:WaitForChild("Likes"))
@@ -1066,15 +1067,24 @@ end)
 
 local function dailyReward(player: Player, st: State)
 	local now = os.time()
-	local since = (now - st.data.lastDaily) / 3600
-	if since < Config.DailyCooldownHours then return end
-	st.data.streak = (since <= Config.StreakBreakHours) and st.data.streak + 1 or 1
+	local streak = Streak.advance(st.data.lastDaily, st.data.streak, now, Config.DailyCooldownHours, Config.StreakBreakHours)
+	if not streak then return end
+	st.data.streak = streak
 	st.data.lastDaily = now
-	local day = math.min(st.data.streak, #Config.DailyRewards.cash)
-	local reward = math.max(Config.DailyRewards.cash[day] * multiplier(st), incomePerMinute(st) * Config.DailyRewards.minutes[day])
+	local reward, milestone = Streak.reward(Config.DailyRewards, streak, multiplier(st), incomePerMinute(st))
 	addCash(player, reward)
-	notify:FireClient(player, ("Day %d streak: +%s"):format(st.data.streak, money(reward)))
-	Analytics.earned(player, reward, st.data.cash, Enum.AnalyticsEconomyTransactionType.TimedReward, "DailyStreak")
+	local message = ("Day %d streak: +%s"):format(streak, money(reward))
+	if milestone then
+		message ..= "  " .. milestone .. " bonus!"
+	else
+		local nextDay = Streak.nextMilestone(Config.DailyRewards, streak)
+		if nextDay and nextDay - streak <= 7 then -- in sight: worth coming back for
+			message ..= ("  Bonus on day %d"):format(nextDay)
+		end
+	end
+	notify:FireClient(player, message)
+	Analytics.earned(player, reward, st.data.cash, Enum.AnalyticsEconomyTransactionType.TimedReward,
+		if milestone then "StreakMilestone" else "DailyStreak")
 end
 
 local function offlineEarnings(player: Player, st: State)
