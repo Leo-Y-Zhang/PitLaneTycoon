@@ -203,6 +203,27 @@ Config.Goals = {
 	{ kind = "endurance", n = 1, text = "Complete an Endurance lap", minutes = 12, floor = 2000 },
 } :: { { kind: string, n: number, text: string, minutes: number, floor: number } }
 
+-- Daily quests (src/server/Quests.luau; tests/Quests.spec.luau): three a day, one easy, one
+-- medium and one hard, the same in every server for the same UTC day and new at 00:00 UTC.
+-- Progress counts from the day's start (banks, clean laps, crew hired, rare parts collected),
+-- each quest pays `minutes` of income (at least `floor` times the season multiplier) once,
+-- and finishing all three pays `bonusMinutes` more. A quest with `needs = "crew"` is only
+-- offered once the crew is open. Ids are saved: never reuse one for a different quest.
+Config.Quests = {
+	bonusMinutes = 5,
+	bonusFloor = 500,
+	pool = {
+		{ id = "bank10", kind = "banks", n = 10, tier = "easy", text = "Bank cash 10 times", minutes = 3, floor = 150 },
+		{ id = "lap1", kind = "laps", n = 1, tier = "easy", text = "Drive a clean lap", minutes = 3, floor = 150 },
+		{ id = "bank25", kind = "banks", n = 25, tier = "medium", text = "Bank cash 25 times", minutes = 5, floor = 300 },
+		{ id = "lap3", kind = "laps", n = 3, tier = "medium", text = "Drive 3 clean laps", minutes = 5, floor = 300 },
+		{ id = "rare2", kind = "rares", n = 2, tier = "medium", text = "Collect 2 rare parts", minutes = 5, floor = 300 },
+		{ id = "lap6", kind = "laps", n = 6, tier = "hard", text = "Drive 6 clean laps", minutes = 8, floor = 500 },
+		{ id = "rare5", kind = "rares", n = 5, tier = "hard", text = "Collect 5 rare parts", minutes = 8, floor = 500 },
+		{ id = "crew2", kind = "crew", n = 2, tier = "hard", text = "Hire 2 crew members", minutes = 8, floor = 500, needs = "crew" },
+	} :: { { id: string, kind: string, n: number, tier: string, text: string, minutes: number, floor: number, needs: string? } },
+}
+
 -- A gift for staying: every `everyMinutes` played this visit, one claimable gift of
 -- `minutes` of income (at least `floor` times the season multiplier). They don't pile up.
 Config.Gift = { everyMinutes = 10, minutes = 3, floor = 150 }
